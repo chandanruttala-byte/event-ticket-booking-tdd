@@ -1,6 +1,8 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import prisma from './lib/prisma';
+import { errorHandler } from './middlewares/errorHandler';
+import authRoutes from './routes/auth.routes';
 
 const app = express();
 
@@ -16,5 +18,9 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     res.status(503).json({ error: 'Database connection failed' });
   }
 });
+
+app.use('/api/auth', authRoutes);
+
+app.use(errorHandler);
 
 export default app;
