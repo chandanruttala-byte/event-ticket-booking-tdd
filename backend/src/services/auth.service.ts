@@ -1,8 +1,10 @@
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 import { Role, User } from '@prisma/client';
-import { ConflictError } from '../errors/AppError';
+import { getJwtConfig } from '../config/env';
+import { ConflictError, UnauthorizedError } from '../errors/AppError';
 import { IUserRepository } from '../repositories/user.repository';
-import { RegisterInput } from '../schemas/auth.schema';
+import { LoginInput, RegisterInput } from '../schemas/auth.schema';
 
 const BCRYPT_SALT_ROUNDS = 10;
 
@@ -12,6 +14,11 @@ export interface PublicUser {
   email: string;
   role: Role;
   createdAt: Date;
+}
+
+export interface LoginResult {
+  token: string;
+  user: PublicUser;
 }
 
 function toPublicUser(user: User): PublicUser {
@@ -46,5 +53,27 @@ export class AuthService {
     });
 
     return toPublicUser(createdUser);
+  }
+
+  async login(input: LoginInput): Promise<LoginResult> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const user = await this.userRepository.findByEmail(normalizedEmail);
+
+    if (!user) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
+    const isPasswordValid = await bcrypt.compare(input.password, user.passwordHash);
+    if (!isPasswordValid) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
+    const { secret, expiresIn } = getJwtConfig();
+    const token = jwt.sign({ userId: user.id, role: user.role }, secret, { expiresIn });
+
+    return {
+      token,
+      user: toPublicUser(user),
+    };
   }
 }
