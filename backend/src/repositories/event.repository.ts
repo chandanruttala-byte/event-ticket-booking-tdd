@@ -11,6 +11,8 @@ export interface CreateEventData {
   seatsAvailable: number;
 }
 
+export type UpdateEventData = Partial<CreateEventData>;
+
 export interface SearchEventsFilters {
   name?: string;
   venue?: string;
@@ -22,13 +24,20 @@ export interface SearchEventsFilters {
 }
 
 export interface IEventRepository {
+  findById(id: string): Promise<Event | null>;
   findByEventCodeInsensitive(eventCode: string): Promise<Event | null>;
   create(data: CreateEventData): Promise<Event>;
   findUpcoming(now: Date): Promise<Event[]>;
   searchUpcoming(filters: SearchEventsFilters, now: Date): Promise<Event[]>;
+  update(id: string, data: UpdateEventData): Promise<Event>;
+  delete(id: string): Promise<void>;
 }
 
 export class PrismaEventRepository implements IEventRepository {
+  async findById(id: string): Promise<Event | null> {
+    return prisma.event.findUnique({ where: { id } });
+  }
+
   async findByEventCodeInsensitive(eventCode: string): Promise<Event | null> {
     return prisma.event.findFirst({
       where: {
@@ -82,5 +91,16 @@ export class PrismaEventRepository implements IEventRepository {
       where,
       orderBy: { dateTime: 'asc' },
     });
+  }
+
+  async update(id: string, data: UpdateEventData): Promise<Event> {
+    return prisma.event.update({
+      where: { id },
+      data,
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    await prisma.event.delete({ where: { id } });
   }
 }
