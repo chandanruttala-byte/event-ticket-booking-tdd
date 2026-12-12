@@ -34,6 +34,14 @@ export interface BookingItem {
   event: EventItem;
 }
 
+export interface AdminBookingItem extends BookingItem {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
 export interface SearchEventsFilters {
   name?: string;
   venue?: string;

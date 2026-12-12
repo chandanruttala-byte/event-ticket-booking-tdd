@@ -1,5 +1,12 @@
 import { apiRequest } from './client';
-import { BookingItem, EventCategory, EventItem, SearchEventsFilters, User } from '../types';
+import {
+  AdminBookingItem,
+  BookingItem,
+  EventCategory,
+  EventItem,
+  SearchEventsFilters,
+  User,
+} from '../types';
 
 export interface CreateEventPayload {
   eventCode: string;
@@ -89,6 +96,10 @@ export const bookingsApi = {
 
   listMine(): Promise<{ bookings: BookingItem[] }> {
     return apiRequest<{ bookings: BookingItem[] }>('/api/bookings/me');
+  },
+
+  listAll(): Promise<{ bookings: AdminBookingItem[] }> {
+    return apiRequest<{ bookings: AdminBookingItem[] }>('/api/bookings');
   },
 
   cancel(bookingId: string): Promise<{ booking: BookingItem }> {

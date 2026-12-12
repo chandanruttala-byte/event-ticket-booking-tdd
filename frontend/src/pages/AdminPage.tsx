@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { ApiError } from '../api/client';
-import { CreateEventPayload, eventsApi } from '../api/endpoints';
+import { bookingsApi, CreateEventPayload, eventsApi } from '../api/endpoints';
 import { CreateEventForm, EditEventModal } from '../components/AdminEventForm';
 import { Navbar } from '../components/Navbar';
-import { EventItem } from '../types';
+import { AdminBookingItem, EventItem } from '../types';
 import { formatCurrency, formatDateTime } from '../utils/format';
 
 export function AdminPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [bookings, setBookings] = useState<AdminBookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -16,15 +17,26 @@ export function AdminPage() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [seatAdditions, setSeatAdditions] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    eventsApi
-      .listUpcoming()
-      .then((res) => setEvents(res.events ?? []))
-      .catch((err) => {
-        setError(err instanceof ApiError ? err.message : 'Failed to load events.');
-      })
-      .finally(() => setLoading(false));
+  const loadAdminData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [eventsRes, bookingsRes] = await Promise.all([
+        eventsApi.listUpcoming(),
+        bookingsApi.listAll(),
+      ]);
+      setEvents(eventsRes.events ?? []);
+      setBookings(bookingsRes.bookings ?? []);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to load admin data.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadAdminData();
+  }, [loadAdminData]);
 
   const handleCreate = async (payload: CreateEventPayload) => {
     setError('');
@@ -83,6 +95,7 @@ export function AdminPage() {
     try {
       await eventsApi.remove(event.id);
       setEvents((prev) => prev.filter((item) => item.id !== event.id));
+      setBookings((prev) => prev.filter((b) => b.eventId !== event.id));
       setSuccessMessage(`Deleted event "${event.name}".`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to delete event.');
@@ -93,12 +106,23 @@ export function AdminPage() {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Admin Event Management</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Create new events, update event details, add seat inventory, or remove events.
-          </p>
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Admin Event Management</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Create new events, update details, add seat inventory, and monitor customer bookings.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadAdminData()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </button>
         </div>
 
         {successMessage && (
@@ -204,6 +228,69 @@ export function AdminPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </section>
+
+        <section data-testid="admin-bookings-section" className="space-y-3">
+          <h2 className="text-lg font-bold text-slate-900">Customer Bookings</h2>
+
+          {loading ? (
+            <p className="text-sm text-slate-500">Loading bookings...</p>
+          ) : bookings.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+              No customer bookings yet.
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                  <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    <tr>
+                      <th className="px-4 py-3">Customer</th>
+                      <th className="px-4 py-3">Event</th>
+                      <th className="px-4 py-3">Tickets</th>
+                      <th className="px-4 py-3">Total</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Booked At</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {bookings.map((booking) => (
+                      <tr key={booking.id} className="hover:bg-slate-50/60">
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-slate-900">{booking.user.name}</p>
+                          <p className="text-xs text-slate-500">{booking.user.email}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-slate-900">{booking.event.name}</p>
+                          <p className="font-mono text-xs text-slate-400">
+                            {booking.event.eventCode}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-slate-700">{booking.tickets} ticket(s)</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          {formatCurrency(booking.totalPrice)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                              booking.status === 'CONFIRMED'
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : 'border-slate-200 bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {booking.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-500">
+                          {formatDateTime(booking.bookedAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </section>

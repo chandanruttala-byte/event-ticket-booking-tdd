@@ -125,7 +125,9 @@ describe('Admin Panel & Role Access Control', () => {
     );
 
     expect(await screen.findByRole('heading', { name: /admin event management/i })).toBeInTheDocument();
-    expect(screen.getByText('Summer Jazz')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('admin-event-row-evt-1')).getByText('Summer Jazz')
+    ).toBeInTheDocument();
 
     // Verify customer booking is visible in Admin Panel
     const bookingsSection = screen.getByTestId('admin-bookings-section');
