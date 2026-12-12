@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend Tests & Build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: event_booking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Create .env.test for CI
+        run: |
+          cat <<EOF > .env.test
+          PORT=5001
+          DATABASE_URL="postgresql://postgres:postgres@localhost:5432/event_booking_test?schema=public"
+          JWT_SECRET="ci-test-jwt-secret"
+          JWT_EXPIRES_IN="1d"
+          EOF
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Run database migrations on test DB
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/event_booking_test?schema=public
+        run: npx prisma migrate deploy
+
+      - name: Run backend tests with coverage
+        run: npm run test:coverage
+
+      - name: Build backend TypeScript
+        run: npm run build
+
+  frontend:
+    name: Frontend Tests & Build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend tests with coverage
+        run: npm run test:coverage
+
+      - name: Build frontend bundle
+        run: npm run build
