@@ -158,13 +158,17 @@ Open `http://localhost:5173` in your browser.
 
 ## Screenshots
 
-*(Add screenshots of your running local/deployed app to `docs/screenshots/` before final submission:)*
+### Login & Registration
+![Login and Registration](docs/screenshots/auth.png)
 
-- **Login & Registration:** `docs/screenshots/auth.png`
-- **Upcoming Events Dashboard & Search Filters:** `docs/screenshots/dashboard.png`
-- **Ticket Booking Modal:** `docs/screenshots/booking-modal.png`
-- **My Bookings & Cancellation:** `docs/screenshots/my-bookings.png`
-- **Admin Event Management Panel:** `docs/screenshots/admin-panel.png`
+### Upcoming Events Dashboard & Search Filters
+![Customer Dashboard](docs/screenshots/customer-dashboard.png)
+
+### My Bookings & Cancellation
+![My Bookings](docs/screenshots/my-bookings.png)
+
+### Admin Event Management & Customer Bookings
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
 
 ---
 
