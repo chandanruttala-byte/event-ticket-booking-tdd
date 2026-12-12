@@ -49,4 +49,14 @@ export const bookingsApi = {
       body: JSON.stringify({ tickets }),
     });
   },
+
+  listMine(): Promise<{ bookings: BookingItem[] }> {
+    return apiRequest<{ bookings: BookingItem[] }>('/api/bookings/me');
+  },
+
+  cancel(bookingId: string): Promise<{ booking: BookingItem }> {
+    return apiRequest<{ booking: BookingItem }>(`/api/bookings/${bookingId}/cancel`, {
+      method: 'POST',
+    });
+  },
 };

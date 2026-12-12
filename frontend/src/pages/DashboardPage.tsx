@@ -30,7 +30,7 @@ export function DashboardPage() {
     setError('');
     try {
       const res = await eventsApi.listUpcoming();
-      setEvents(res.events);
+      setEvents(res.events ?? []);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load upcoming events.');
     } finally {
