@@ -1,6 +1,11 @@
 import { Booking, BookingStatus } from '@prisma/client';
 import { NotFoundError } from '../errors/AppError';
-import { BookingWithEvent, IBookingRepository } from '../repositories/booking.repository';
+import {
+  BookingWithEvent,
+  BookingWithUserAndEvent,
+  IBookingRepository,
+  SafeBookingUser,
+} from '../repositories/booking.repository';
 import { IEventRepository } from '../repositories/event.repository';
 import { AddSeatsInput, BookTicketsInput } from '../schemas/booking.schema';
 import { EventResponse, toEventResponse } from './event.service';
@@ -17,6 +22,10 @@ export interface BookingResponse {
 
 export interface BookingWithEventResponse extends BookingResponse {
   event: EventResponse;
+}
+
+export interface AdminBookingResponse extends BookingWithEventResponse {
+  user: SafeBookingUser;
 }
 
 export function toBookingResponse(booking: Booking): BookingResponse {
@@ -62,6 +71,14 @@ export class BookingService {
   async getMyBookings(userId: string): Promise<BookingWithEventResponse[]> {
     const bookings = await this.bookingRepository.findByUserId(userId);
     return bookings.map(toBookingWithEventResponse);
+  }
+
+  async getAllBookings(): Promise<AdminBookingResponse[]> {
+    const bookings: BookingWithUserAndEvent[] = await this.bookingRepository.findAllWithDetails();
+    return bookings.map((booking) => ({
+      ...toBookingWithEventResponse(booking),
+      user: booking.user,
+    }));
   }
 
   async cancelBooking(userId: string, bookingId: string): Promise<BookingResponse> {

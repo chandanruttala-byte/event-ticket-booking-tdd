@@ -9,6 +9,14 @@ import prisma from '../lib/prisma';
 
 export type BookingWithEvent = Booking & { event: Event };
 
+export interface SafeBookingUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export type BookingWithUserAndEvent = BookingWithEvent & { user: SafeBookingUser };
+
 export interface BookTicketsParams {
   userId: string;
   eventId: string;
@@ -25,6 +33,7 @@ export interface CancelBookingParams {
 export interface IBookingRepository {
   bookTicketsAtomically(params: BookTicketsParams): Promise<Booking>;
   findByUserId(userId: string): Promise<BookingWithEvent[]>;
+  findAllWithDetails(): Promise<BookingWithUserAndEvent[]>;
   cancelBookingAtomically(params: CancelBookingParams): Promise<Booking>;
 }
 
@@ -78,6 +87,22 @@ export class PrismaBookingRepository implements IBookingRepository {
     return prisma.booking.findMany({
       where: { userId },
       include: { event: true },
+      orderBy: { bookedAt: 'desc' },
+    });
+  }
+
+  async findAllWithDetails(): Promise<BookingWithUserAndEvent[]> {
+    return prisma.booking.findMany({
+      include: {
+        event: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
       orderBy: { bookedAt: 'desc' },
     });
   }

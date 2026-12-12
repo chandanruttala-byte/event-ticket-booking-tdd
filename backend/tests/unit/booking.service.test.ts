@@ -3,6 +3,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from '../../src/errors/A
 import {
   BookTicketsParams,
   BookingWithEvent,
+  BookingWithUserAndEvent,
   CancelBookingParams,
   IBookingRepository,
 } from '../../src/repositories/booking.repository';
@@ -44,6 +45,13 @@ class InMemoryBookingRepository implements IBookingRepository {
 
   async findByUserId(userId: string): Promise<BookingWithEvent[]> {
     return this.bookings.filter((b) => b.userId === userId);
+  }
+
+  async findAllWithDetails(): Promise<BookingWithUserAndEvent[]> {
+    return this.bookings.map((b) => ({
+      ...b,
+      user: { id: b.userId, name: 'Test User', email: 'user@example.com' },
+    }));
   }
 
   async cancelBookingAtomically(params: CancelBookingParams): Promise<Booking> {
