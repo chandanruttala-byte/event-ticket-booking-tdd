@@ -1,7 +1,7 @@
 import { Event, EventCategory } from '@prisma/client';
 import { ConflictError } from '../errors/AppError';
 import { IEventRepository } from '../repositories/event.repository';
-import { CreateEventInput } from '../schemas/event.schema';
+import { CreateEventInput, SearchEventsInput } from '../schemas/event.schema';
 
 export interface EventResponse {
   id: string;
@@ -57,6 +57,11 @@ export class EventService {
 
   async listUpcomingEvents(): Promise<EventResponse[]> {
     const events = await this.eventRepository.findUpcoming(new Date());
+    return events.map(toEventResponse);
+  }
+
+  async searchEvents(filters: SearchEventsInput): Promise<EventResponse[]> {
+    const events = await this.eventRepository.searchUpcoming(filters, new Date());
     return events.map(toEventResponse);
   }
 }

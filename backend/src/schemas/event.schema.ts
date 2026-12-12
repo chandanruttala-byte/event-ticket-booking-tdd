@@ -27,3 +27,82 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+function optionalTrimmedString() {
+  return z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : undefined));
+}
+
+function optionalNonNegativeNumber(fieldLabel: string) {
+  return z.preprocess(
+    (val) => (val === '' || val === undefined ? undefined : Number(val)),
+    z
+      .number({ invalid_type_error: `${fieldLabel} must be a valid number` })
+      .min(0, `${fieldLabel} cannot be negative`)
+      .optional()
+  );
+}
+
+function optionalSearchDate(fieldLabel: string, endOfDayIfDateOnly = false) {
+  return z
+    .string()
+    .trim()
+    .optional()
+    .transform((val, ctx) => {
+      if (!val) {
+        return undefined;
+      }
+
+      if (Number.isNaN(Date.parse(val))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Valid ${fieldLabel} date is required`,
+        });
+        return z.NEVER;
+      }
+
+      // Treat date-only end bounds (YYYY-MM-DD from date inputs) as inclusive through end of day
+      if (endOfDayIfDateOnly && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        return new Date(`${val}T23:59:59.999Z`);
+      }
+
+      return new Date(val);
+    });
+}
+
+export const searchEventsQuerySchema = z
+  .object({
+    name: optionalTrimmedString(),
+    venue: optionalTrimmedString(),
+    category: z.preprocess(
+      (val) => (val === '' ? undefined : val),
+      z
+        .enum(EVENT_CATEGORIES, {
+          errorMap: () => ({ message: 'Category must be CONCERT, CONFERENCE, SPORTS, or THEATRE' }),
+        })
+        .optional()
+    ),
+    dateFrom: optionalSearchDate('dateFrom'),
+    dateTo: optionalSearchDate('dateTo', true),
+    minPrice: optionalNonNegativeNumber('minPrice'),
+    maxPrice: optionalNonNegativeNumber('maxPrice'),
+  })
+  .refine(
+    (data) =>
+      data.minPrice === undefined ||
+      data.maxPrice === undefined ||
+      data.minPrice <= data.maxPrice,
+    { message: 'minPrice cannot be greater than maxPrice' }
+  )
+  .refine(
+    (data) =>
+      data.dateFrom === undefined ||
+      data.dateTo === undefined ||
+      data.dateFrom <= data.dateTo,
+    { message: 'dateFrom cannot be after dateTo' }
+  );
+
+export type SearchEventsInput = z.infer<typeof searchEventsQuerySchema>;
