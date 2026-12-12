@@ -1,5 +1,15 @@
 import { apiRequest } from './client';
-import { BookingItem, EventItem, SearchEventsFilters, User } from '../types';
+import { BookingItem, EventCategory, EventItem, SearchEventsFilters, User } from '../types';
+
+export interface CreateEventPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
 
 export interface LoginResponse {
   token: string;
@@ -39,6 +49,33 @@ export const eventsApi = {
       }
     });
     return apiRequest<{ events: EventItem[] }>(`/api/events/search?${params.toString()}`);
+  },
+
+  create(payload: CreateEventPayload): Promise<{ event: EventItem }> {
+    return apiRequest<{ event: EventItem }>('/api/events', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  update(id: string, payload: Partial<CreateEventPayload>): Promise<{ event: EventItem }> {
+    return apiRequest<{ event: EventItem }>(`/api/events/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  remove(id: string): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/api/events/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  addSeats(id: string, seats: number): Promise<{ event: EventItem }> {
+    return apiRequest<{ event: EventItem }>(`/api/events/${id}/add-seats`, {
+      method: 'POST',
+      body: JSON.stringify({ seats }),
+    });
   },
 };
 
