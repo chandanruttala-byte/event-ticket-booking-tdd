@@ -86,7 +86,7 @@ describe('Authentication & Protected Routing', () => {
     await user.type(screen.getByLabelText(/password/i), 'Password123!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
-    expect(await screen.findByText(/upcoming events/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
     expect(localStorage.getItem('auth_token')).toBe('jwt-token-123');
 
     await user.click(screen.getByRole('button', { name: /logout/i }));

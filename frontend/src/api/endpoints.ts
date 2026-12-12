@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import { EventItem, User } from '../types';
+import { BookingItem, EventItem, SearchEventsFilters, User } from '../types';
 
 export interface LoginResponse {
   token: string;
@@ -29,5 +29,24 @@ export const authApi = {
 export const eventsApi = {
   listUpcoming(): Promise<{ events: EventItem[] }> {
     return apiRequest<{ events: EventItem[] }>('/api/events');
+  },
+
+  search(filters: SearchEventsFilters): Promise<{ events: EventItem[] }> {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') {
+        params.set(key, value);
+      }
+    });
+    return apiRequest<{ events: EventItem[] }>(`/api/events/search?${params.toString()}`);
+  },
+};
+
+export const bookingsApi = {
+  book(eventId: string, tickets: number): Promise<{ booking: BookingItem }> {
+    return apiRequest<{ booking: BookingItem }>(`/api/events/${eventId}/book`, {
+      method: 'POST',
+      body: JSON.stringify({ tickets }),
+    });
   },
 };
