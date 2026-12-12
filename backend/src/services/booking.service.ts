@@ -1,6 +1,8 @@
 import { Booking, BookingStatus } from '@prisma/client';
+import { NotFoundError } from '../errors/AppError';
 import { BookingWithEvent, IBookingRepository } from '../repositories/booking.repository';
-import { BookTicketsInput } from '../schemas/booking.schema';
+import { IEventRepository } from '../repositories/event.repository';
+import { AddSeatsInput, BookTicketsInput } from '../schemas/booking.schema';
 import { EventResponse, toEventResponse } from './event.service';
 
 export interface BookingResponse {
@@ -37,7 +39,10 @@ function toBookingWithEventResponse(booking: BookingWithEvent): BookingWithEvent
 }
 
 export class BookingService {
-  constructor(private readonly bookingRepository: IBookingRepository) {}
+  constructor(
+    private readonly bookingRepository: IBookingRepository,
+    private readonly eventRepository: IEventRepository
+  ) {}
 
   async bookTickets(
     userId: string,
@@ -67,5 +72,15 @@ export class BookingService {
     });
 
     return toBookingResponse(cancelled);
+  }
+
+  async addSeats(eventId: string, input: AddSeatsInput): Promise<EventResponse> {
+    const existing = await this.eventRepository.findById(eventId);
+    if (!existing) {
+      throw new NotFoundError('Event not found');
+    }
+
+    const updated = await this.eventRepository.incrementSeats(eventId, input.seats);
+    return toEventResponse(updated);
   }
 }

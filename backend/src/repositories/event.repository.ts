@@ -30,6 +30,7 @@ export interface IEventRepository {
   findUpcoming(now: Date): Promise<Event[]>;
   searchUpcoming(filters: SearchEventsFilters, now: Date): Promise<Event[]>;
   update(id: string, data: UpdateEventData): Promise<Event>;
+  incrementSeats(id: string, seats: number): Promise<Event>;
   delete(id: string): Promise<void>;
 }
 
@@ -97,6 +98,15 @@ export class PrismaEventRepository implements IEventRepository {
     return prisma.event.update({
       where: { id },
       data,
+    });
+  }
+
+  async incrementSeats(id: string, seats: number): Promise<Event> {
+    return prisma.event.update({
+      where: { id },
+      data: {
+        seatsAvailable: { increment: seats },
+      },
     });
   }
 

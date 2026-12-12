@@ -5,7 +5,7 @@ import { authenticate, requireAdmin } from '../middlewares/auth.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate';
 import { PrismaBookingRepository } from '../repositories/booking.repository';
 import { PrismaEventRepository } from '../repositories/event.repository';
-import { bookTicketsSchema } from '../schemas/booking.schema';
+import { bookTicketsSchema, addSeatsSchema } from '../schemas/booking.schema';
 import { createEventSchema, searchEventsQuerySchema, updateEventSchema } from '../schemas/event.schema';
 import { BookingService } from '../services/booking.service';
 import { EventService } from '../services/event.service';
@@ -18,7 +18,7 @@ const eventService = new EventService(eventRepository);
 const eventController = new EventController(eventService);
 
 const bookingRepository = new PrismaBookingRepository();
-const bookingService = new BookingService(bookingRepository);
+const bookingService = new BookingService(bookingRepository, eventRepository);
 const bookingController = new BookingController(bookingService);
 
 // All event endpoints require a valid JWT
@@ -31,5 +31,6 @@ router.post('/', requireAdmin, validateBody(createEventSchema), asyncHandler(eve
 router.put('/:id', requireAdmin, validateBody(updateEventSchema), asyncHandler(eventController.update));
 router.delete('/:id', requireAdmin, asyncHandler(eventController.remove));
 router.post('/:id/book', validateBody(bookTicketsSchema), asyncHandler(bookingController.book));
+router.post('/:id/add-seats', requireAdmin, validateBody(addSeatsSchema), asyncHandler(bookingController.addSeats));
 
 export default router;

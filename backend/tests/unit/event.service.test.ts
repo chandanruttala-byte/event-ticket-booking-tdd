@@ -62,6 +62,18 @@ class InMemoryEventRepository implements IEventRepository {
     return updated;
   }
 
+  async incrementSeats(id: string, seats: number): Promise<Event> {
+    const index = this.events.findIndex((e) => e.id === id);
+    const current = this.events[index];
+    const updated: Event = {
+      ...current,
+      seatsAvailable: current.seatsAvailable + seats,
+      updatedAt: new Date(),
+    };
+    this.events[index] = updated;
+    return updated;
+  }
+
   async delete(id: string): Promise<void> {
     this.events = this.events.filter((e) => e.id !== id);
   }

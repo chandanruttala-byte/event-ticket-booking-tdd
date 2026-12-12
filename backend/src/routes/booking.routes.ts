@@ -2,13 +2,15 @@ import { Router } from 'express';
 import { BookingController } from '../controllers/booking.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { PrismaBookingRepository } from '../repositories/booking.repository';
+import { PrismaEventRepository } from '../repositories/event.repository';
 import { BookingService } from '../services/booking.service';
 import { asyncHandler } from '../utils/asyncHandler';
 
 const router = Router();
 
 const bookingRepository = new PrismaBookingRepository();
-const bookingService = new BookingService(bookingRepository);
+const eventRepository = new PrismaEventRepository();
+const bookingService = new BookingService(bookingRepository, eventRepository);
 const bookingController = new BookingController(bookingService);
 
 router.use(authenticate);

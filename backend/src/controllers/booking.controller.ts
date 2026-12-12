@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { BookTicketsInput } from '../schemas/booking.schema';
+import { AddSeatsInput, BookTicketsInput } from '../schemas/booking.schema';
 import { BookingService } from '../services/booking.service';
 
 export class BookingController {
@@ -25,5 +25,13 @@ export class BookingController {
       req.params.id
     );
     res.status(200).json({ booking });
+  };
+
+  addSeats = async (req: Request, res: Response): Promise<void> => {
+    const event = await this.bookingService.addSeats(
+      req.params.id,
+      req.body as AddSeatsInput
+    );
+    res.status(200).json({ event });
   };
 }
