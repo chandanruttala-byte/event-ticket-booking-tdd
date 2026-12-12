@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import App from '../App';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../api/client';
-import { EventItem } from '../types';
+import { AdminBookingItem, EventItem } from '../types';
 
 function seedUser(role: 'USER' | 'ADMIN') {
   localStorage.setItem(AUTH_TOKEN_KEY, 'test-token');
@@ -37,6 +37,22 @@ const sampleEvent: EventItem = {
   updatedAt: futureIso(-1),
 };
 
+const sampleAdminBooking: AdminBookingItem = {
+  id: 'bk-101',
+  userId: 'u2',
+  eventId: 'evt-1',
+  tickets: 2,
+  totalPrice: 120,
+  bookedAt: futureIso(-1),
+  status: 'CONFIRMED',
+  event: sampleEvent,
+  user: {
+    id: 'u2',
+    name: 'Alice',
+    email: 'alice@example.com',
+  },
+};
+
 describe('Admin Panel & Role Access Control', () => {
   it('hides Admin Panel link and redirects normal USER away from /admin', async () => {
     seedUser('USER');
@@ -52,7 +68,7 @@ describe('Admin Panel & Role Access Control', () => {
     expect(screen.queryByRole('link', { name: /admin/i })).toBeNull();
   });
 
-  it('allows ADMIN to create, update, add seats, and delete events', async () => {
+  it('allows ADMIN to view customer bookings and create, update, add seats, and delete events', async () => {
     seedUser('ADMIN');
     const user = userEvent.setup();
 
@@ -67,26 +83,40 @@ describe('Admin Panel & Role Access Control', () => {
       seatsAvailable: 200,
     };
 
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      // Initial list
-      .mockResolvedValueOnce(jsonResponse({ events: [sampleEvent] }))
-      // Create
-      .mockResolvedValueOnce(jsonResponse({ event: createdEvent }, 201))
-      // Update evt-1
-      .mockResolvedValueOnce(
-        jsonResponse({
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const method = init?.method ?? 'GET';
+
+      if (url === '/api/events' && method === 'GET') {
+        return jsonResponse({ events: [sampleEvent] });
+      }
+      if (url === '/api/bookings' && method === 'GET') {
+        return jsonResponse({ bookings: [sampleAdminBooking] });
+      }
+      if (url === '/api/events' && method === 'POST') {
+        return jsonResponse({ event: createdEvent }, 201);
+      }
+      if (url === '/api/events/evt-1' && method === 'PUT') {
+        return jsonResponse({
           event: { ...sampleEvent, name: 'Summer Jazz Deluxe', ticketPrice: 75 },
-        })
-      )
-      // Add seats evt-1
-      .mockResolvedValueOnce(
-        jsonResponse({
-          event: { ...sampleEvent, name: 'Summer Jazz Deluxe', ticketPrice: 75, seatsAvailable: 150 },
-        })
-      )
-      // Delete evt-2
-      .mockResolvedValueOnce(jsonResponse({ message: 'Event deleted successfully' }));
+        });
+      }
+      if (url === '/api/events/evt-1/add-seats' && method === 'POST') {
+        return jsonResponse({
+          event: {
+            ...sampleEvent,
+            name: 'Summer Jazz Deluxe',
+            ticketPrice: 75,
+            seatsAvailable: 150,
+          },
+        });
+      }
+      if (url === '/api/events/evt-2' && method === 'DELETE') {
+        return jsonResponse({ message: 'Event deleted successfully' });
+      }
+
+      return jsonResponse({ error: 'Not found' }, 404);
+    });
 
     render(
       <MemoryRouter initialEntries={['/admin']}>
@@ -96,6 +126,13 @@ describe('Admin Panel & Role Access Control', () => {
 
     expect(await screen.findByRole('heading', { name: /admin event management/i })).toBeInTheDocument();
     expect(screen.getByText('Summer Jazz')).toBeInTheDocument();
+
+    // Verify customer booking is visible in Admin Panel
+    const bookingsSection = screen.getByTestId('admin-bookings-section');
+    expect(within(bookingsSection).getByText('Alice')).toBeInTheDocument();
+    expect(within(bookingsSection).getByText('alice@example.com')).toBeInTheDocument();
+    expect(within(bookingsSection).getByText(/2 ticket\(s\)/i)).toBeInTheDocument();
+    expect(within(bookingsSection).getByText('CONFIRMED')).toBeInTheDocument();
 
     // 1. Create Event
     await user.type(screen.getByLabelText(/event code/i), 'CONF-202');
@@ -147,7 +184,9 @@ describe('Admin Panel & Role Access Control', () => {
         })
       );
     });
-    expect(await within(screen.getByTestId('admin-event-row-evt-1')).findByText(/150 seats/i)).toBeInTheDocument();
+    expect(
+      await within(screen.getByTestId('admin-event-row-evt-1')).findByText(/150 seats/i)
+    ).toBeInTheDocument();
 
     // 4. Delete evt-2
     const row2 = screen.getByTestId('admin-event-row-evt-2');
