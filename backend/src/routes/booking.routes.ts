@@ -1,0 +1,19 @@
+import { Router } from 'express';
+import { BookingController } from '../controllers/booking.controller';
+import { authenticate } from '../middlewares/auth.middleware';
+import { PrismaBookingRepository } from '../repositories/booking.repository';
+import { BookingService } from '../services/booking.service';
+import { asyncHandler } from '../utils/asyncHandler';
+
+const router = Router();
+
+const bookingRepository = new PrismaBookingRepository();
+const bookingService = new BookingService(bookingRepository);
+const bookingController = new BookingController(bookingService);
+
+router.use(authenticate);
+
+router.get('/me', asyncHandler(bookingController.myBookings));
+router.post('/:id/cancel', asyncHandler(bookingController.cancel));
+
+export default router;

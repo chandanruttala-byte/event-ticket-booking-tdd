@@ -3,6 +3,7 @@ import cors from 'cors';
 import prisma from './lib/prisma';
 import { errorHandler } from './middlewares/errorHandler';
 import authRoutes from './routes/auth.routes';
+import bookingRoutes from './routes/booking.routes';
 import eventRoutes from './routes/event.routes';
 
 const app = express();
@@ -22,6 +23,7 @@ app.get('/api/health', async (_req: Request, res: Response) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/bookings', bookingRoutes);
 
 app.use(errorHandler);
 
